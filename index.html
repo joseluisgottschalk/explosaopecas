@@ -57,7 +57,7 @@ td.desc{white-space:normal;min-width:240px}
 </header>
 <main>
   <div class="bar">
-    <label>Controle do pedido<input id="ctl" inputmode="numeric" value="19"></label>
+    <label>Controle do pedido<input id="ctl" value="19"></label>
     <button id="go">Consultar</button>
     <label>Filtrar item, descrição, pedido ou cliente<input id="busca" placeholder="ex.: 48012 ou nome do cliente"></label>
     <span class="sp"></span>
@@ -90,7 +90,7 @@ const abertos = new Set();
 
 async function consultar(){
   const c = $("#ctl").value.trim();
-  if(!/^\d{1,9}$/.test(c)){ $("#ctl").focus(); return msg("Informe o controle do pedido (somente números).", true); }
+  if(!/^[A-Za-z0-9]{1,10}$/.test(c)){ $("#ctl").focus(); return msg("Informe o controle do pedido (letras e números).", true); }
   $("#go").disabled = true; $("#xls").disabled = true; $("#st").textContent = "Consultando…";
   try{
     const r = await fetch(CFG.webhook + "?controle=" + encodeURIComponent(c));
