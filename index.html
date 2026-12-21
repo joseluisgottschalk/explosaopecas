@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Explosão de pedidos em peças · Di Solle</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{--ink:#16181b;--mut:#6b6f76;--line:#e4e2de;--bg:#f6f5f2;--card:#fff;--acc:#c27a2c;--accd:#9c5f1d;--ok:#2f7d4f;--warn:#b4532a}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+header{display:flex;align-items:center;gap:18px;padding:14px 28px;background:var(--card);border-bottom:1px solid var(--line)}
+header img{height:40px}
+header h1{font-size:18px;margin:0;font-weight:650}
+header p{margin:2px 0 0;color:var(--mut);font-size:13px}
+main{max-width:1280px;margin:0 auto;padding:22px 28px 60px}
+.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin-bottom:18px}
+label{display:flex;flex-direction:column;font-size:12px;color:var(--mut);gap:4px}
+input{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;min-width:0}
+input:focus{outline:2px solid var(--acc);outline-offset:-1px;border-color:transparent}
+#ctl{width:110px}#busca{width:280px}
+button{font:inherit;font-weight:600;padding:9px 16px;border-radius:8px;border:1px solid var(--ink);background:var(--ink);color:#fff;cursor:pointer}
+button.sec{background:#fff;color:var(--ink);border-color:var(--line)}
+button:disabled{opacity:.45;cursor:default}
+.sp{flex:1}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:18px}
+.k{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px}
+.k small{display:block;color:var(--mut);font-size:12px}
+.k b{font-size:24px;font-weight:650;font-variant-numeric:tabular-nums}
+.k.w b{color:var(--warn)}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:0}
+.tab{padding:9px 14px;border:0;background:none;color:var(--mut);border-bottom:2px solid transparent;border-radius:0;font-weight:600}
+.tab.on{color:var(--ink);border-bottom-color:var(--acc)}
+.box{background:var(--card);border:1px solid var(--line);border-top:0;border-radius:0 0 10px 10px;overflow:auto;max-height:calc(100vh - 330px)}
+table{border-collapse:collapse;width:100%}
+th,td{padding:8px 12px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{position:sticky;top:0;background:#faf9f7;font-size:12px;color:var(--mut);font-weight:600;cursor:pointer;user-select:none;z-index:1}
+th.n,td.n{text-align:right;font-variant-numeric:tabular-nums}
+th .ar{color:var(--acc)}
+tr.it{cursor:pointer}
+tr.it:hover td{background:#fbf6ef}
+tr.it td:first-child::before{content:"▸";display:inline-block;width:14px;color:var(--mut)}
+tr.it.open td:first-child::before{content:"▾"}
+tr.det td{background:#fcfbf9;font-size:13px;color:#34373c}
+tr.det td:first-child{padding-left:34px}
+td.desc{white-space:normal;min-width:240px}
+.msg{padding:40px;text-align:center;color:var(--mut)}
+.msg.err{color:var(--warn);white-space:pre-wrap;text-align:left;font-family:ui-monospace,Consolas,monospace;font-size:12.5px}
+.st{font-size:12px;color:var(--mut)}
+@media (max-width:760px){.kpis{grid-template-columns:repeat(2,1fr)}main,header{padding-left:14px;padding-right:14px}}
+</style>
+</head>
+<body>
+<header>
+  <img alt="Di Solle Inox Brasil" src="data:image/png;base64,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">
+  <div><h1>Explosão de pedidos em peças</h1><p>Pedidos do controle abertos pela engenharia nos itens da base 48, agrupados por item</p></div>
+</header>
+<main>
+  <div class="bar">
+    <label>Controle do pedido<input id="ctl" inputmode="numeric" value="19"></label>
+    <button id="go">Consultar</button>
+    <label>Filtrar item, descrição, pedido ou cliente<input id="busca" placeholder="ex.: 48012 ou nome do cliente"></label>
+    <span class="sp"></span>
+    <span class="st" id="st"></span>
+    <button class="sec" id="xls" disabled>Exportar Excel</button>
+  </div>
+  <div class="kpis">
+    <div class="k"><small>Pedidos</small><b id="kp">–</b></div>
+    <div class="k"><small>Itens 48</small><b id="ki">–</b></div>
+    <div class="k"><small>Total de peças</small><b id="kt">–</b></div>
+    <div class="k w"><small>Itens de pedido sem estrutura 48</small><b id="ks">–</b></div>
+  </div>
+  <div class="tabs">
+    <button class="tab on" data-v="item">Peças por item</button>
+    <button class="tab" data-v="ped">Detalhe por pedido</button>
+    <button class="tab" data-v="sem">Sem estrutura 48</button>
+  </div>
+  <div class="box"><div class="msg" id="out">Informe o controle e clique em Consultar.</div></div>
+</main>
+<script>
+// ===== Configuração =====
+const CFG = { webhook: "http://localhost:5678/webhook/explosao-pedidos" };
+// ========================
+const $ = s => document.querySelector(s);
+const nf = new Intl.NumberFormat("pt-BR",{maximumFractionDigits:3});
+const num = v => { const n = typeof v === "number" ? v : parseFloat(String(v ?? "").replace(",", ".")); return isFinite(n) ? n : 0; };
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let ROWS = [], SEM = [], ITENS = [], view = "item", ctlAtual = "", sort = {item:["pecas",-1], ped:["pedido",1], sem:["pedido",1]};
+const abertos = new Set();
+
+async function consultar(){
+  const c = $("#ctl").value.trim();
+  if(!/^\d{1,9}$/.test(c)){ $("#ctl").focus(); return msg("Informe o controle do pedido (somente números).", true); }
+  $("#go").disabled = true; $("#xls").disabled = true; $("#st").textContent = "Consultando…";
+  try{
+    const r = await fetch(CFG.webhook + "?controle=" + encodeURIComponent(c));
+    const txt = await r.text(); let d; try{ d = JSON.parse(txt); }catch{ throw new Error("Resposta inválida do n8n:\n" + txt.slice(0,500)); }
+    if(!r.ok || (d && d.status === "erro")) throw new Error(d.mensagem || ("HTTP " + r.status));
+    const arr = Array.isArray(d) ? d : (Array.isArray(d.data) ? d.data : [d]);
+    const lin = arr.filter(x => x && (x.Pedido != null));
+    ROWS = lin.filter(x => x.Item != null && x.Item !== "").map(x => ({pedido:String(x.Pedido).trim(), cliente:x.Cliente||"", produto:String(x.Produto).trim(), descProd:x.Desc_produto||"", item:String(x.Item).trim(), descItem:x.Desc_item||"", qtdePed:num(x.Qtde_pedido), pecas:num(x.Pecas)}));
+    SEM = lin.filter(x => x.Item == null || x.Item === "").map(x => ({pedido:String(x.Pedido).trim(), cliente:x.Cliente||"", produto:String(x.Produto).trim(), descProd:x.Desc_produto||"", qtdePed:num(x.Qtde_pedido)}));
+    ctlAtual = c; abertos.clear(); agrupar(); render();
+    $("#st").textContent = "Controle " + c + " · " + new Date().toLocaleString("pt-BR");
+    $("#xls").disabled = !(ROWS.length || SEM.length);
+  }catch(e){
+    const local = /Failed to fetch|NetworkError|Load failed/i.test(e.message);
+    msg(local ? "Não foi possível falar com o n8n em " + CFG.webhook + ".\nConfira se o n8n está rodando e o fluxo \"API - Explosão Pedidos por Controle\" está ativo." : e.message, true);
+    $("#st").textContent = ""; ["#kp","#ki","#kt","#ks"].forEach(s=>$(s).textContent="–");
+  }finally{ $("#go").disabled = false; }
+}
+
+function agrupar(){
+  const m = new Map();
+  for(const r of ROWS){
+    let g = m.get(r.item); if(!g){ g = {item:r.item, descItem:r.descItem, pecas:0, ped:new Set(), prod:new Set(), linhas:[]}; m.set(r.item, g); }
+    g.pecas += r.pecas; g.ped.add(r.pedido); g.prod.add(r.produto); g.linhas.push(r);
+    if(!g.descItem && r.descItem) g.descItem = r.descItem;
+  }
+  ITENS = [...m.values()].map(g => ({...g, nPed:g.ped.size, nProd:g.prod.size}));
+  const peds = new Set([...ROWS.map(r=>r.pedido), ...SEM.map(r=>r.pedido)]);
+  $("#kp").textContent = nf.format(peds.size);
+  $("#ki").textContent = nf.format(ITENS.length);
+  $("#kt").textContent = nf.format(ITENS.reduce((s,g)=>s+g.pecas,0));
+  $("#ks").textContent = nf.format(SEM.length);
+}
+
+const COLS = {
+  item:[["item","Item"],["descItem","Descrição"],["pecas","Peças","n"],["nPed","Pedidos","n"],["nProd","Produtos","n"]],
+  ped:[["pedido","Pedido"],["cliente","Cliente"],["produto","Produto"],["descProd","Descrição do produto"],["qtdePed","Qtde pedido","n"],["item","Item 48"],["descItem","Descrição do item"],["pecas","Peças","n"]],
+  sem:[["pedido","Pedido"],["cliente","Cliente"],["produto","Produto"],["descProd","Descrição do produto"],["qtdePed","Qtde pedido","n"]]
+};
+function filtra(list, keys){
+  const t = $("#busca").value.trim().toLowerCase(); if(!t) return list;
+  return list.filter(r => keys.some(k => String(r[k] ?? "").toLowerCase().includes(t)) || (r.linhas && r.linhas.some(l => [l.pedido,l.cliente,l.produto,l.descProd].some(v => String(v).toLowerCase().includes(t)))));
+}
+function ordena(list){
+  const [k,dir] = sort[view];
+  return [...list].sort((a,b) => { const x=a[k], y=b[k]; return (typeof x==="number" ? x-y : String(x??"").localeCompare(String(y??""),"pt-BR",{numeric:true})) * dir; });
+}
+function cell(v, n){ return `<td class="${n?"n":""}">${n ? nf.format(v) : esc(v)}</td>`; }
+function head(){
+  return "<tr>" + COLS[view].map(([k,t,n]) => `<th class="${n||""}" data-k="${k}">${t}${sort[view][0]===k ? ` <span class="ar">${sort[view][1]>0?"▲":"▼"}</span>` : ""}</th>`).join("") + "</tr>";
+}
+function render(){
+  if(!ctlAtual) return;
+  let html = "";
+  if(view === "item"){
+    const L = ordena(filtra(ITENS, ["item","descItem"]));
+    if(!L.length) return msg(ITENS.length ? "Nenhum item com esse filtro." : "Nenhum item 48 encontrado para o controle " + ctlAtual + ".");
+    for(const g of L){
+      const op = abertos.has(g.item);
+      html += `<tr class="it${op?" open":""}" data-i="${esc(g.item)}">${cell(g.item)}<td class="desc">${esc(g.descItem)}</td>${cell(g.pecas,1)}${cell(g.nPed,1)}${cell(g.nProd,1)}</tr>`;
+      if(op) for(const l of [...g.linhas].sort((a,b)=>a.pedido.localeCompare(b.pedido,"pt-BR",{numeric:true})))
+        html += `<tr class="det"><td>Pedido ${esc(l.pedido)}</td><td class="desc">${esc(l.cliente)} · ${esc(l.produto)} ${esc(l.descProd)} (${nf.format(l.qtdePed)} un.)</td>${cell(l.pecas,1)}<td></td><td></td></tr>`;
+    }
+  }else{
+    const src = view === "ped" ? ROWS : SEM;
+    const L = ordena(filtra(src, COLS[view].map(c=>c[0])));
+    if(!L.length) return msg(src.length ? "Nada com esse filtro." : (view==="sem" ? "Todos os itens de pedido chegaram a um item 48." : "Sem linhas."));
+    html = L.map(r => "<tr>" + COLS[view].map(([k,,n]) => k.startsWith("desc") || k==="cliente" ? `<td class="desc">${esc(r[k])}</td>` : cell(r[k],n)).join("") + "</tr>").join("");
+  }
+  $(".box").innerHTML = `<table><thead>${head()}</thead><tbody>${html}</tbody></table>`;
+}
+function msg(t, err){ $(".box").innerHTML = `<div class="msg${err?" err":""}">${esc(t)}</div>`; }
+
+function exportar(){
+  const wb = XLSX.utils.book_new();
+  const add = (nome, cab, linhas, larg) => { const ws = XLSX.utils.aoa_to_sheet([cab, ...linhas]); ws["!cols"] = larg.map(w=>({wch:w})); ws["!autofilter"] = {ref: ws["!ref"]}; XLSX.utils.book_append_sheet(wb, ws, nome); };
+  const I = [...ITENS].sort((a,b)=>b.pecas-a.pecas);
+  add("Peças por item", ["Item","Descrição","Peças","Pedidos","Produtos"], I.map(g=>[g.item,g.descItem,g.pecas,g.nPed,g.nProd]), [14,48,12,10,10]);
+  const P = [...ROWS].sort((a,b)=>a.item.localeCompare(b.item,"pt-BR",{numeric:true})||a.pedido.localeCompare(b.pedido,"pt-BR",{numeric:true}));
+  add("Detalhe por pedido", ["Item 48","Descrição do item","Pedido","Cliente","Produto","Descrição do produto","Qtde pedido","Peças"], P.map(r=>[r.item,r.descItem,r.pedido,r.cliente,r.produto,r.descProd,r.qtdePed,r.pecas]), [12,40,10,36,14,40,12,12]);
+  if(SEM.length) add("Sem estrutura 48", ["Pedido","Cliente","Produto","Descrição do produto","Qtde pedido"], SEM.map(r=>[r.pedido,r.cliente,r.produto,r.descProd,r.qtdePed]), [10,36,14,40,12]);
+  const d = new Date(), p = n => String(n).padStart(2,"0");
+  XLSX.writeFile(wb, `Explosao_pecas_controle_${ctlAtual}_${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}.xlsx`);
+}
+
+$("#go").onclick = consultar;
+$("#ctl").addEventListener("keydown", e => { if(e.key === "Enter") consultar(); });
+$("#busca").addEventListener("input", render);
+$("#xls").onclick = exportar;
+document.querySelectorAll(".tab").forEach(b => b.onclick = () => { document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("on", x===b)); view = b.dataset.v; render(); });
+$(".box").addEventListener("click", e => {
+  const th = e.target.closest("th"); if(th){ const k = th.dataset.k, s = sort[view]; sort[view] = [k, s[0]===k ? -s[1] : (COLS[view].find(c=>c[0]===k)[2] ? -1 : 1)]; return render(); }
+  const tr = e.target.closest("tr.it"); if(tr){ const i = tr.dataset.i; abertos.has(i) ? abertos.delete(i) : abertos.add(i); render(); }
+});
+</script>
+</body>
+</html>
