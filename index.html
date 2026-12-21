@@ -58,6 +58,7 @@ td.desc{white-space:normal;min-width:240px}
 <main>
   <div class="bar">
     <label>Controle do pedido<input id="ctl" value="19"></label>
+    <label>Pedidos a partir de<input id="de" type="date"></label>
     <button id="go">Consultar</button>
     <label>Filtrar item, descrição, pedido ou cliente<input id="busca" placeholder="ex.: 48012 ou nome do cliente"></label>
     <span class="sp"></span>
@@ -89,11 +90,11 @@ let ROWS = [], SEM = [], ITENS = [], view = "item", ctlAtual = "", sort = {item:
 const abertos = new Set();
 
 async function consultar(){
-  const c = $("#ctl").value.trim();
+  const c = $("#ctl").value.trim(), de = $("#de").value;
   if(!/^[A-Za-z0-9]{1,10}$/.test(c)){ $("#ctl").focus(); return msg("Informe o controle do pedido (letras e números).", true); }
   $("#go").disabled = true; $("#xls").disabled = true; $("#st").textContent = "Consultando…";
   try{
-    const r = await fetch(CFG.webhook + "?controle=" + encodeURIComponent(c));
+    const r = await fetch(CFG.webhook + "?controle=" + encodeURIComponent(c) + (de ? "&de=" + de : ""));
     const txt = await r.text(); let d; try{ d = JSON.parse(txt); }catch{ throw new Error("Resposta inválida do n8n:\n" + txt.slice(0,500)); }
     if(!r.ok || (d && d.status === "erro")) throw new Error(d.mensagem || ("HTTP " + r.status));
     const arr = Array.isArray(d) ? d : (Array.isArray(d.data) ? d.data : [d]);
@@ -101,7 +102,7 @@ async function consultar(){
     ROWS = lin.filter(x => x.Item != null && x.Item !== "").map(x => ({pedido:String(x.Pedido).trim(), cliente:x.Cliente||"", produto:String(x.Produto).trim(), descProd:x.Desc_produto||"", item:String(x.Item).trim(), descItem:x.Desc_item||"", qtdePed:num(x.Qtde_pedido), pecas:num(x.Pecas)}));
     SEM = lin.filter(x => x.Item == null || x.Item === "").map(x => ({pedido:String(x.Pedido).trim(), cliente:x.Cliente||"", produto:String(x.Produto).trim(), descProd:x.Desc_produto||"", qtdePed:num(x.Qtde_pedido)}));
     ctlAtual = c; abertos.clear(); agrupar(); render();
-    $("#st").textContent = "Controle " + c + " · " + new Date().toLocaleString("pt-BR");
+    $("#st").textContent = "Controle " + c + (de ? " · desde " + de.split("-").reverse().join("/") : " · todo o período") + " · " + new Date().toLocaleString("pt-BR");
     $("#xls").disabled = !(ROWS.length || SEM.length);
   }catch(e){
     const local = /Failed to fetch|NetworkError|Load failed/i.test(e.message);
@@ -178,6 +179,8 @@ function exportar(){
 
 $("#go").onclick = consultar;
 $("#ctl").addEventListener("keydown", e => { if(e.key === "Enter") consultar(); });
+$("#de").addEventListener("keydown", e => { if(e.key === "Enter") consultar(); });
+{ const d = new Date(); d.setMonth(d.getMonth() - 6); d.setDate(1); $("#de").value = d.toISOString().slice(0,10); }
 $("#busca").addEventListener("input", render);
 $("#xls").onclick = exportar;
 document.querySelectorAll(".tab").forEach(b => b.onclick = () => { document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("on", x===b)); view = b.dataset.v; render(); });
